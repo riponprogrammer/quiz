@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Quiz Wizard - Interactive Quiz Generator</title>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Css -->
+    <link rel="stylesheet" href="style.css">   
+
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="app-header">
+        <div class="header-content">
+            <div class="brand-container">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <div>
+                    <h1 class="brand-title">QuizWizard <span>AI</span></h1>
+                    <p class="brand-tagline">Generate instant custom knowledge quests</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <!-- Status Badge -->
+                <span id="api-status-badge" class="api-status">
+                    <span class="pulse-dot"></span>
+                    API Key Needed
+                </span>
+                <button id="reset-api-btn" class="icon-btn hidden" title="Change API Key">
+                    <i class="fa-solid fa-key"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="app-main">
+        
+        <!-- STEP 1: API Setup Screen -->
+        <div id="step-api" class="card card-sm">
+            <div style="text-align: center; margin-bottom: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                <div style="background-color: var(--primary-light); color: var(--primary); padding: 1rem; border-radius: 50%; display: inline-flex;">
+                    <i class="fa-solid fa-lock" style="font-size: 1.5rem;"></i>
+                </div>
+                <h2 class="card-title">Configure Gemini API</h2>
+                <p class="card-subtitle">Provide your Gemini API Key to unlock unlimited custom quiz generations. Your key is stored client-side and is only sent directly to Google's servers.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <div class="form-group">
+                    <label for="api-key-input" class="form-label">Gemini API Key</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <i class="fa-solid fa-key"></i>
+                        </span>
+                        <input type="password" id="api-key-input" placeholder="AIzaSy..." class="form-input" style="padding-right: 3rem;" required>
+                        <button type="button" id="toggle-password-btn" class="input-toggle-btn">
+                            <i class="fa-regular fa-eye" id="eye-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="security-info">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span><strong>Security Check:</strong> Keys are saved strictly in temporary browser memory. Refreshing the browser or logging out cleanses the credentials completely.</span>
+                </div>
+
+                <!-- Custom Alert Notification Box (replaces standard alerts) -->
+                <div id="api-notification" class="notification-box hidden"></div>
+
+                <button id="save-api-btn" class="btn btn-primary">
+                    Connect API Key <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                
+                <div class="external-link-container">
+                    <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" class="external-link">
+                        Get your API key from Google AI Studio <i class="fa-solid fa-external-link"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 2: Dashboard Config Screen (Hidden by default) -->
+        <div id="step-dashboard" class="card hidden">
+            <div class="card-header">
+                <h2 class="card-title">Configure Your Quiz</h2>
+                <p class="card-subtitle">Specify parameters to tailor your dynamic educational assessment.</p>
+            </div>
+
+            <!-- Parameters Grid -->
+            <div class="form-grid-col-2">
+                
+                <!-- Topic -->
+                <div class="form-group form-group-span-2">
+                    <label for="quiz-topic" class="form-label">Quiz Topic or Subject</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" id="quiz-topic" placeholder="e.g., Quantum Physics, Web Accessibility (WCAG), Roman Empire, JavaScript Arrays" class="form-input" required>
+                    </div>
+                    <!-- Quick tags -->
+                    <div class="quick-tags-container">
+                        <span class="quick-tags-label">Quick Ideas:</span>
+                        <button type="button" onclick="setTopic('JavaScript Promises')" class="quick-tag">JS Promises</button>
+                        <button type="button" onclick="setTopic('World War II History')" class="quick-tag">WWII History</button>
+                        <button type="button" onclick="setTopic('Human Biology & Anatomy')" class="quick-tag">Human Anatomy</button>
+                    </div>
+                </div>
+
+                <!-- Difficulty -->
+                <div class="form-group">
+                    <label for="quiz-difficulty" class="form-label">Difficulty Level</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <i class="fa-solid fa-gauge-high"></i>
+                        </span>
+                        <select id="quiz-difficulty" class="form-select">
+                            <option value="Beginner / Easy">Easy / Beginner</option>
+                            <option value="Intermediate / Medium" selected>Medium / Intermediate</option>
+                            <option value="Advanced / Hard">Hard / Advanced</option>
+                            <option value="Expert / Mastermind">Expert / Mastermind</option>
+                        </select>
+                        <span class="select-chevron">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Question Count -->
+                <div class="form-group">
+                    <label for="quiz-count" class="form-label">Number of Questions</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <i class="fa-solid fa-list-ol"></i>
+                        </span>
+                        <select id="quiz-count" class="form-select">
+                            <option value="3">3 Questions (Speedrun)</option>
+                            <option value="5" selected>5 Questions (Standard)</option>
+                            <option value="8">8 Questions (Detailed)</option>
+                            <option value="10">10 Questions (Complete Challenge)</option>
+                        </select>
+                        <span class="select-chevron">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Type of Questions -->
+                <div class="form-group">
+                    <label for="quiz-type" class="form-label">Question Structure</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <i class="fa-solid fa-circle-nodes"></i>
+                        </span>
+                        <select id="quiz-type" class="form-select">
+                            <option value="Multiple Choice (4 options)" selected>Multiple Choice (4 Options)</option>
+                            <option value="True or False">True / False</option>
+                        </select>
+                        <span class="select-chevron">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Custom Language Selection -->
+                <div class="form-group">
+                    <label for="quiz-lang" class="form-label">Target Language</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <i class="fa-solid fa-language"></i>
+                        </span>
+                        <select id="quiz-lang" class="form-select">
+                            <option value="English" selected>English</option>
+                            <option value="Spanish">Español (Spanish)</option>
+                            <option value="French">Français (French)</option>
+                            <option value="German">Deutsch (German)</option>
+                            <option value="Japanese">日本語 (Japanese)</option>
+                            <option value="Chinese">中文 (Chinese)</option>
+                        </select>
+                        <span class="select-chevron">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Feedback Alert -->
+            <div id="dash-notification" class="notification-box hidden" style="margin-top: 1rem;"></div>
+
+            <!-- Action Button -->
+            <div style="margin-top: 1.5rem;">
+                <button id="generate-btn" class="btn btn-primary" style="font-size: 1rem; padding: 1.15rem 1.5rem;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Quiz with AI
+                </button>
+            </div>
+        </div>
+
+        <!-- LOADING AND GENERATING SCREEN (Hidden by default) -->
+        <div id="step-loading" class="card card-sm hidden">
+            <div class="loader-wrapper">
+                <div class="loader-circle-container">
+                    <div class="loader-spinner"></div>
+                    <div class="loader-icon">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <h3 class="card-title" style="text-align: center;">Synthesizing Questions...</h3>
+                    <p class="loader-desc">Gemini AI is crafting premium, topic-specific assessments with accurate answer options and comprehensive explanation parameters.</p>
+                </div>
+                <div class="info-card-box">
+                    <div class="info-icon">
+                        <i class="fa-solid fa-lightbulb"></i>
+                    </div>
+                    <div>
+                        <h4>AI Integration Info</h4>
+                        <p>We use structure output settings to enforce absolute correctness and parsing safety.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 3: RUNNING QUIZ SESSION SCREEN (Hidden by default) -->
+        <div id="step-quiz" class="card hidden">
+            
+            <!-- Quiz Session Header -->
+            <div class="quiz-meta-header">
+                <div>
+                    <span id="quiz-topic-display" class="badge-topic"></span>
+                    <h2 id="quiz-title-display" class="card-title" style="margin-top: 0.5rem;">Active Quiz Session</h2>
+                </div>
+                <!-- Progress display -->
+                <div class="session-progress-container">
+                    <span id="quiz-progress-text" class="progress-text">Question 1 of 5</span>
+                    <div class="progress-track">
+                        <div id="quiz-progress-bar" class="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Single Question Render Engine Area -->
+            <div>
+                <!-- Question Title -->
+                <div class="question-prompt-box">
+                    <span class="prompt-label">Question Prompt</span>
+                    <h3 id="current-question-text" class="question-title"></h3>
+                </div>
+
+                <!-- Answer Options Container -->
+                <div class="options-grid" id="options-grid">
+                    <!-- Dynamic choices load here -->
+                </div>
+            </div>
+
+            <!-- Footer controls inside Quiz Screen -->
+            <div class="quiz-footer">
+                <button id="quiz-exit-btn" class="btn btn-text">
+                    <i class="fa-solid fa-circle-xmark"></i> Abort Quiz
+                </button>
+                <button id="quiz-next-btn" disabled class="btn btn-secondary">
+                    Next Question <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 4: ANALYSIS AND RESULTS SCREEN (Hidden by default) -->
+        <div id="step-results" class="card hidden">
+            
+            <!-- Result Splash Area -->
+            <div class="results-splash">
+                <div class="score-ring-wrapper">
+                    <div class="score-ring">
+                        <span id="score-fraction" class="score-fraction">4/5</span>
+                        <span id="score-percent" class="score-percent">80% Correct</span>
+                    </div>
+                    <div id="score-emoji-badge" class="score-badge-emoji">
+                        🎉
+                    </div>
+                </div>
+
+                <div class="splash-text-container">
+                    <h2 id="score-feedback-headline" class="splash-headline">Exceptional Performance!</h2>
+                    <p id="score-feedback-desc" class="splash-desc">You have thoroughly mastered this topic's key indicators and concepts.</p>
+                </div>
+            </div>
+
+            <!-- Detailed Breakdown Accordion -->
+            <div class="breakdown-section">
+                <h3 class="breakdown-title">
+                    <i class="fa-solid fa-square-poll-vertical"></i> Performance Breakdown
+                </h3>
+                <div id="breakdown-list" class="breakdown-list">
+                    <!-- Custom Rows Generated in JS -->
+                </div>
+            </div>
+
+            <!-- Call to Actions -->
+            <div class="results-actions-grid">
+                <button id="restart-btn" class="btn btn-primary">
+                    <i class="fa-solid fa-rotate-left"></i> Create New Quiz
+                </button>
+                <button id="retry-same-btn" class="btn btn-secondary">
+                    <i class="fa-solid fa-redo"></i> Retry This Quiz
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- CUSTOM DIALOG MODALS LAYER (To avoid standard alerts/confirms inside iframe) -->
+    <div id="custom-modal-backdrop" class="modal-backdrop hidden">
+        <!-- Dialog Container -->
+        <div id="custom-modal-box" class="modal-box">
+            <!-- Modal Header / Title -->
+            <div class="modal-header">
+                <div id="modal-icon-wrapper" class="modal-icon text-lg"></div>
+                <h3 id="modal-title" class="modal-title">Notification</h3>
+            </div>
+            <!-- Modal Body Text -->
+            <div class="modal-body">
+                <p id="modal-message" class="modal-message"></p>
+            </div>
+            <!-- Modal Action Buttons Footer -->
+            <div id="modal-buttons-container" class="modal-footer">
+                <!-- Buttons are populated programmatically based on Alert vs Confirm -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Copyright information -->
+    <footer class="app-footer">
+        <p>Powered securely by Google Gemini API. Designed with high-performance heuristics in 2026.</p>
+    </footer>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
